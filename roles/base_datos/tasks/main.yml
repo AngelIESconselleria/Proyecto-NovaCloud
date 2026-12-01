@@ -14,6 +14,8 @@
     state: present
   become_user: postgres
   loop: "{{ bd_clientes }}"
+  loop_control:
+    label: "{{ item.nombre }}"   # no imprimir el elemento entero (lleva la contraseña)
 
 - name: Crear un usuario por aplicación con su propia contraseña
   community.postgresql.postgresql_user:
