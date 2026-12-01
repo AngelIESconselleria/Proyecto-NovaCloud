@@ -1,0 +1,13 @@
+---
+# Nextcloud en Apache + PHP, escuchando SOLO en local (127.0.0.1:8443).
+# Nginx (rol servicios_web) publica el servicio en el puerto 443.
+nextcloud_php_version: "8.4"                 # la de Debian 13
+nextcloud_url: https://download.nextcloud.com/server/releases/latest.tar.bz2
+nextcloud_dir: /var/www/nextcloud
+nextcloud_datos: /var/nextcloud-datos
+nextcloud_apache_escucha: 127.0.0.1:8443
+nextcloud_dominios_confiables:
+  - "{{ novacloud_dominio_publico | default('nube.novacloud.lan') }}"
+  - "{{ red_ip_nextcloud | default('10.108.30.10') }}"
+nextcloud_admin_usuario: ncadmin
+nextcloud_bd: "{{ bd_clientes | selectattr('nombre', 'equalto', 'nextcloud') | first }}"

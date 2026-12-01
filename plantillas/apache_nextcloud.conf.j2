@@ -1,0 +1,23 @@
+# Gestionado por Ansible (rol nextcloud). Apache solo escucha en local;
+# Nginx es quien da la cara en el puerto 443.
+<VirtualHost {{ nextcloud_apache_escucha }}>
+    ServerName {{ nextcloud_dominios_confiables[0] }}
+    DocumentRoot {{ nextcloud_dir }}
+
+    SSLEngine on
+    SSLCertificateFile    /etc/ssl/certs/ssl-cert-snakeoil.pem
+    SSLCertificateKeyFile /etc/ssl/private/ssl-cert-snakeoil.key
+
+    <Directory {{ nextcloud_dir }}>
+        Require all granted
+        AllowOverride All
+        Options FollowSymLinks MultiViews
+        <IfModule mod_dav.c>
+            Dav off
+        </IfModule>
+    </Directory>
+
+    <IfModule mod_headers.c>
+        Header always set Strict-Transport-Security "max-age=15552000; includeSubDomains"
+    </IfModule>
+</VirtualHost>

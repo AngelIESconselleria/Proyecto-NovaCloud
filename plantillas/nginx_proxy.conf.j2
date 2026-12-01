@@ -6,6 +6,8 @@ server {
     ssl_certificate     {{ web_cert }};
     ssl_certificate_key {{ web_key }};
     ssl_protocols       TLSv1.2 TLSv1.3;
+    client_max_body_size 512M;
+    proxy_read_timeout 360s;
 
     location / {
         proxy_pass https://{{ web_backend_nextcloud }};

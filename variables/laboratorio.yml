@@ -11,3 +11,9 @@ lab_usuario_admin: sysadmin
 # Solo para el play de seguridad (etiqueta "seguridad"): clave pública SSH de tu Windows.
 # Sin ella el play NO se ejecuta, para no dejarte sin acceso por SSH.
 lab_ssh_clave_publica: ""
+
+# --- Nextcloud y Nginx en el mismo servidor ---
+novacloud_dominio_publico: nube.novacloud.lan
+web_cert: /etc/ssl/certs/ssl-cert-snakeoil.pem      # autofirmado: solo laboratorio
+web_key: /etc/ssl/private/ssl-cert-snakeoil.key
+web_backend_nextcloud: 127.0.0.1:8443               # Apache local (HTTPS)

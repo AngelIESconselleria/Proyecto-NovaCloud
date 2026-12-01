@@ -1,0 +1,159 @@
+---
+- name: Instalar Apache, PHP y utilidades
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - libapache2-mod-php
+      - php-cli
+      - php-curl
+      - php-gd
+      - php-mbstring
+      - php-xml
+      - php-zip
+      - php-pgsql
+      - php-intl
+      - php-bcmath
+      - php-gmp
+      - php-apcu
+      - ssl-cert          # certificado autofirmado de laboratorio (snakeoil)
+      - bzip2
+      - unzip
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ajustes de PHP para Nextcloud (web y línea de comandos)
+  ansible.builtin.copy:
+    dest: "/etc/php/{{ nextcloud_php_version }}/{{ item }}/conf.d/99-nextcloud.ini"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      ; Gestionado por Ansible (rol nextcloud)
+      memory_limit = 512M
+      upload_max_filesize = 512M
+      post_max_size = 512M
+      max_execution_time = 360
+      date.timezone = Europe/Madrid
+      opcache.enable = 1
+      opcache.interned_strings_buffer = 16
+      opcache.memory_consumption = 128
+      opcache.save_comments = 1
+      apc.enable_cli = 1
+  loop: [apache2, cli]
+  notify: Reiniciar apache
+
+- name: Apache solo escucha en local (el puerto 443 es de Nginx)
+  ansible.builtin.copy:
+    dest: /etc/apache2/ports.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Gestionado por Ansible (rol nextcloud). Nginx usa el 80 y el 443.
+      Listen {{ nextcloud_apache_escucha }}
+  notify: Reiniciar apache
+
+- name: Activar los módulos de Apache necesarios
+  community.general.apache2_module:
+    name: "{{ item }}"
+    state: present
+  loop: [ssl, rewrite, headers, env, dir, mime]
+  notify: Reiniciar apache
+
+- name: Desactivar el sitio por defecto de Apache
+  ansible.builtin.file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: Reiniciar apache
+
+- name: Crear el directorio de datos de Nextcloud (fuera del directorio web)
+  ansible.builtin.file:
+    path: "{{ nextcloud_datos }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0750"
+
+- name: Descargar y descomprimir Nextcloud (solo la primera vez)
+  ansible.builtin.unarchive:
+    src: "{{ nextcloud_url }}"
+    dest: /var/www
+    remote_src: true
+    owner: www-data
+    group: www-data
+    creates: "{{ nextcloud_dir }}/occ"
+
+- name: Sitio virtual de Nextcloud en Apache
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../plantillas/apache_nextcloud.conf.j2"
+    dest: /etc/apache2/sites-available/nextcloud.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reiniciar apache
+
+- name: Activar el sitio de Nextcloud
+  ansible.builtin.command: a2ensite nextcloud
+  args:
+    creates: /etc/apache2/sites-enabled/nextcloud.conf
+  notify: Reiniciar apache
+
+- name: Instalar Nextcloud con PostgreSQL (solo la primera vez)
+  ansible.builtin.command:
+    argv:
+      - php
+      - occ
+      - maintenance:install
+      - --database=pgsql
+      - --database-name={{ nextcloud_bd.nombre }}
+      - --database-user={{ nextcloud_bd.usuario }}
+      - --database-pass={{ nextcloud_bd.password }}
+      - --database-host=127.0.0.1
+      - --admin-user={{ nextcloud_admin_usuario }}
+      - --admin-pass={{ vault_nextcloud_admin_password }}
+      - --data-dir={{ nextcloud_datos }}
+    chdir: "{{ nextcloud_dir }}"
+    creates: "{{ nextcloud_dir }}/config/config.php"
+  become_user: www-data
+  no_log: true
+
+- name: Ajustes de Nextcloud (proxy, caché, región)
+  ansible.builtin.command:
+    argv: "{{ ['php', 'occ', 'config:system:set'] + item.clave + ['--value=' ~ item.valor] }}"
+    chdir: "{{ nextcloud_dir }}"
+  become_user: www-data
+  changed_when: false
+  loop:
+    - { clave: ['trusted_proxies', '0'], valor: '127.0.0.1' }
+    - { clave: ['overwriteprotocol'], valor: 'https' }
+    - { clave: ['overwrite.cli.url'], valor: "https://{{ nextcloud_dominios_confiables[0] }}" }
+    - { clave: ['memcache.local'], valor: '\OC\Memcache\APCu' }
+    - { clave: ['default_phone_region'], valor: 'ES' }
+    - { clave: ['maintenance_window_start'], valor: '1' }
+  loop_control:
+    label: "{{ item.clave | join('.') }}"
+
+- name: Dominios de confianza
+  ansible.builtin.command:
+    argv: [php, occ, config:system:set, trusted_domains, "{{ idx + 1 }}", "--value={{ item }}"]
+    chdir: "{{ nextcloud_dir }}"
+  become_user: www-data
+  changed_when: false
+  loop: "{{ nextcloud_dominios_confiables }}"
+  loop_control:
+    index_var: idx
+
+- name: Tareas en segundo plano con cron del sistema
+  ansible.builtin.command:
+    argv: [php, occ, background:cron]
+    chdir: "{{ nextcloud_dir }}"
+  become_user: www-data
+  changed_when: false
+
+- name: Programar el cron de Nextcloud cada 5 minutos
+  ansible.builtin.cron:
+    name: "Tareas en segundo plano de Nextcloud"
+    minute: "*/5"
+    user: www-data
+    job: "php -f {{ nextcloud_dir }}/cron.php"

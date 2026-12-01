@@ -45,6 +45,40 @@
     - base_datos
   tags: [bd]
 
+- name: Aplicación (Apache, PHP y Nextcloud, solo en local)
+  hosts: app
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/bd.yml
+    - ../variables/laboratorio.yml
+  pre_tasks:
+    - name: Parar si falta la contraseña de la base de datos o la del administrador de Nextcloud
+      ansible.builtin.assert:
+        that:
+          - vault_db_nextcloud_password is defined
+          - vault_nextcloud_admin_password is defined
+          - vault_nextcloud_admin_password | length >= 12
+        fail_msg: >-
+          Faltan vault_db_nextcloud_password y/o vault_nextcloud_admin_password
+          (esta última, mínimo 12 caracteres). Pásalas con -e.
+      no_log: true
+  roles:
+    - nextcloud
+  tags: [nextcloud]
+
+- name: Servicios web (Nginx como proxy inverso en el 443)
+  hosts: web
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/laboratorio.yml
+  roles:
+    - servicios_web
+  tags: [web]
+
 - name: Monitorización (Prometheus y node-exporter)
   hosts: all
   become: true
