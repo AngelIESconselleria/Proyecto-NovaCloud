@@ -7,6 +7,7 @@ all:
   vars:
     ansible_user: sysadmin
     ansible_python_interpreter: auto_silent
+    ansible_remote_tmp: /tmp/.ansible-${USER}   # www-data no puede escribir en su home
   children:
     management:
       hosts:

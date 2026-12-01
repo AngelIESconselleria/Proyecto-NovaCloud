@@ -99,7 +99,16 @@
     creates: /etc/apache2/sites-enabled/nextcloud.conf
   notify: Reiniciar apache
 
-- name: Instalar Nextcloud con PostgreSQL (solo la primera vez)
+- name: Comprobar si Nextcloud ya está instalado
+  ansible.builtin.command:
+    argv: [php, occ, status, --output=json]
+    chdir: "{{ nextcloud_dir }}"
+  become_user: www-data
+  register: nextcloud_estado
+  changed_when: false
+  failed_when: false
+
+- name: Instalar Nextcloud con PostgreSQL (solo si no está instalado)
   ansible.builtin.command:
     argv:
       - php
@@ -114,8 +123,9 @@
       - --admin-pass={{ vault_nextcloud_admin_password }}
       - --data-dir={{ nextcloud_datos }}
     chdir: "{{ nextcloud_dir }}"
-    creates: "{{ nextcloud_dir }}/config/config.php"
   become_user: www-data
+  when: >-
+    nextcloud_estado.stdout is not search('"installed": ?true')
   no_log: true
 
 - name: Ajustes de Nextcloud (proxy, caché, región)

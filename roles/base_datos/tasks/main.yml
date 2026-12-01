@@ -8,21 +8,26 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Crear una base de datos por aplicación
+# El usuario va primero: la base de datos tiene que ser SUYA. Desde PostgreSQL 15 solo
+# el dueño de la base puede crear tablas en el esquema "public" (si no, Nextcloud falla
+# con "permiso denegado al esquema public").
+- name: Crear un usuario por aplicación con su propia contraseña
+  community.postgresql.postgresql_user:
+    name: "{{ item.usuario }}"
+    password: "{{ item.password }}"
+    state: present
+  become_user: postgres
+  loop: "{{ bd_clientes }}"
+  loop_control:
+    label: "{{ item.usuario }}"
+  no_log: true
+
+- name: Crear una base de datos por aplicación, a nombre de su usuario
   community.postgresql.postgresql_db:
     name: "{{ item.nombre }}"
+    owner: "{{ item.usuario }}"
     state: present
   become_user: postgres
   loop: "{{ bd_clientes }}"
   loop_control:
     label: "{{ item.nombre }}"   # no imprimir el elemento entero (lleva la contraseña)
-
-- name: Crear un usuario por aplicación con su propia contraseña
-  community.postgresql.postgresql_user:
-    name: "{{ item.usuario }}"
-    password: "{{ item.password }}"
-    db: "{{ item.nombre }}"
-    state: present
-  become_user: postgres
-  loop: "{{ bd_clientes }}"
-  no_log: true
