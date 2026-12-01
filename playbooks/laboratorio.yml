@@ -1,0 +1,86 @@
+---
+# Despliegue del prototipo en srv01 (se ejecuta EN srv01, conexión local):
+#   ansible-playbook -i inventario/laboratorio.yml playbooks/laboratorio.yml -K --check --diff
+# Quitar --check para aplicar. La contraseña de la base de datos no está en el repositorio:
+#   -e vault_db_nextcloud_password='...'   (o variables/secretos.yml cifrado con Vault)
+#
+# Orden pensado para no cortarse el acceso: primero lo que no toca SSH.
+# El endurecimiento de SSH (solo claves) está aparte, con las etiquetas "seguridad" y "never".
+
+- name: Preparación común de srv01
+  hosts: srv01
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/laboratorio.yml
+  tasks:
+    - name: Paquetes de base (acl hace falta para cambiar de usuario en las tareas de PostgreSQL)
+      ansible.builtin.apt:
+        name:
+          - acl
+          - curl
+          - unattended-upgrades
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+  tags: [base]
+
+- name: Base de datos (PostgreSQL, solo escucha en local)
+  hosts: db
+  become: true
+  vars_files:
+    - ../variables/bd.yml
+  pre_tasks:
+    - name: Parar si no hay contraseña de la base de datos
+      ansible.builtin.assert:
+        that:
+          - vault_db_nextcloud_password is defined
+          - vault_db_nextcloud_password | length >= 12
+        fail_msg: >-
+          Falta vault_db_nextcloud_password (mínimo 12 caracteres).
+          Pásala con -e o crea variables/secretos.yml cifrado con Vault.
+      no_log: true
+  roles:
+    - base_datos
+  tags: [bd]
+
+- name: Monitorización (Prometheus y node-exporter)
+  hosts: all
+  become: true
+  vars_files:
+    - ../variables/red.yml
+    - ../variables/laboratorio.yml
+  roles:
+    - monitorizacion
+  tags: [monitorizacion]
+
+# --- Solo con: --tags seguridad  (necesita lab_ssh_clave_publica) ---
+- name: Endurecer SSH (solo claves) sin perder el acceso
+  hosts: srv01
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/laboratorio.yml
+  pre_tasks:
+    - name: Parar si no hay clave pública (si no, te quedarías sin SSH)
+      ansible.builtin.assert:
+        that: lab_ssh_clave_publica | length > 0
+        fail_msg: Rellena lab_ssh_clave_publica antes de endurecer SSH.
+    - name: Crear el grupo de administradores SSH
+      ansible.builtin.group:
+        name: "{{ seguridad_grupo_ssh | default('ssh-admins') }}"
+        state: present
+    - name: Meter al administrador en ese grupo
+      ansible.builtin.user:
+        name: "{{ lab_usuario_admin }}"
+        groups: "{{ seguridad_grupo_ssh | default('ssh-admins') }}"
+        append: true
+    - name: Instalar su clave pública
+      ansible.posix.authorized_key:
+        user: "{{ lab_usuario_admin }}"
+        key: "{{ lab_ssh_clave_publica }}"
+  roles:
+    - seguridad
+  tags: [seguridad, never]

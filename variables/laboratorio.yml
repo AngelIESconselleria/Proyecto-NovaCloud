@@ -1,0 +1,13 @@
+---
+# Ajustes del prototipo de laboratorio (srv01). Se cargan después de red.yml.
+red_ip_ansible: 10.108.30.10      # srv01 (tarjeta enp0s3, red-servicios)
+red_ip_gestion: 10.108.10.10      # srv01 (tarjeta enp0s8, red-gestion)
+red_ip_monitor: 10.108.30.10
+red_ip_nextcloud: 10.108.30.10
+
+# Usuario administrador creado en la instalación de Debian (no se puede llamar "admin").
+lab_usuario_admin: sysadmin
+
+# Solo para el play de seguridad (etiqueta "seguridad"): clave pública SSH de tu Windows.
+# Sin ella el play NO se ejecuta, para no dejarte sin acceso por SSH.
+lab_ssh_clave_publica: ""

@@ -1,0 +1,25 @@
+---
+# Prototipo de laboratorio (VirtualBox sobre un portátil): UN solo servidor, srv01.
+# srv01 hace de Ansible, bastion host, web (Nginx), aplicación (Nextcloud),
+# base de datos (PostgreSQL) y monitorización (Prometheus y Grafana).
+# fw01 (OPNsense) no está aquí: se administra a mano desde su panel web.
+all:
+  vars:
+    ansible_user: sysadmin
+    ansible_python_interpreter: auto_silent
+  children:
+    management:
+      hosts:
+        srv01: { ansible_host: 10.108.30.10, ansible_connection: local }
+    monitor:
+      hosts:
+        srv01:
+    web:
+      hosts:
+        srv01:
+    app:
+      hosts:
+        srv01:
+    db:
+      hosts:
+        srv01:
