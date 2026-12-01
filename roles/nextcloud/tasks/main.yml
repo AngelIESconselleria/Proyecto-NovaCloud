@@ -99,6 +99,9 @@
     creates: /etc/apache2/sites-enabled/nextcloud.conf
   notify: Reiniciar apache
 
+- name: Aplicar ya los cambios pendientes de Apache (antes de arrancar Nginx)
+  ansible.builtin.meta: flush_handlers
+
 - name: Comprobar si Nextcloud ya está instalado
   ansible.builtin.command:
     argv: [php, occ, status, --output=json]

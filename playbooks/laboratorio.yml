@@ -48,6 +48,7 @@
 - name: Aplicación (Apache, PHP y Nextcloud, solo en local)
   hosts: app
   become: true
+  force_handlers: true     # si una tarea falla, los reinicios pendientes se hacen igualmente
   vars_files:
     - ../variables/general.yml
     - ../variables/red.yml
