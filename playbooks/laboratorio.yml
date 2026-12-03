@@ -90,6 +90,19 @@
     - monitorizacion
   tags: [monitorizacion]
 
+- name: Copias de seguridad (base de datos, configuración y archivos de Nextcloud)
+  hosts: srv01
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/bd.yml
+    - ../variables/copias.yml
+    - ../variables/laboratorio.yml
+  roles:
+    - copias_seguridad
+  tags: [copias]
+
 - name: Firewall local de srv01 (nftables, bloquea por defecto)
   hosts: srv01
   become: true

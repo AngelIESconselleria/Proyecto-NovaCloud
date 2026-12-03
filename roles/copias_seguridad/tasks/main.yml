@@ -23,12 +23,46 @@
     job: /usr/local/sbin/backup-config.sh
     user: root
 
+# ---------- Laboratorio: copia consistente de Nextcloud ----------
+- name: Instalar el script de copia de Nextcloud
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../plantillas/backup_nextcloud.sh.j2"
+    dest: /usr/local/sbin/backup-nextcloud.sh
+    owner: root
+    group: root
+    mode: "0750"
+  when: copias_nextcloud | bool
+
+- name: Instalar el script que prueba la restauración
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../plantillas/backup_probar_restauracion.sh.j2"
+    dest: /usr/local/sbin/backup-probar-restauracion.sh
+    owner: root
+    group: root
+    mode: "0750"
+  when: copias_nextcloud | bool
+
+- name: Instalar rclone si hay un remoto en la nube
+  ansible.builtin.apt:
+    name: rclone
+    state: present
+  when: copias_nextcloud | bool and copias_remoto_rclone_lab | length > 0
+
+- name: Programar la copia de Nextcloud (03:00)
+  ansible.builtin.cron:
+    name: "Copia de Nextcloud"
+    minute: "0"
+    hour: "3"
+    job: /usr/local/sbin/backup-nextcloud.sh >> /var/log/backup-nextcloud.log 2>&1
+    user: root
+  when: copias_nextcloud | bool
+
 # ---------- pve1: copias de los invitados ----------
 - name: Instalar rclone en el nodo Proxmox
   ansible.builtin.apt:
     name: rclone
     state: present
-  when: inventory_hostname in groups['proxmox']
+  when: inventory_hostname in (groups['proxmox'] | default([]))
 
 - name: Script de copia de invitados (vzdump y rclone)
   ansible.builtin.template:
@@ -37,7 +71,7 @@
     owner: root
     group: root
     mode: "0750"
-  when: inventory_hostname in groups['proxmox']
+  when: inventory_hostname in (groups['proxmox'] | default([]))
 
 - name: Programar la copia local de los invitados (02:30)
   ansible.builtin.cron:
@@ -45,7 +79,7 @@
     minute: "30"
     hour: "2"
     job: /usr/local/sbin/backup-vzdump.sh local
-  when: inventory_hostname in groups['proxmox']
+  when: inventory_hostname in (groups['proxmox'] | default([]))
 
 - name: Programar la copia remota cifrada (03:30)
   ansible.builtin.cron:
@@ -53,4 +87,4 @@
     minute: "30"
     hour: "3"
     job: /usr/local/sbin/backup-vzdump.sh remota
-  when: inventory_hostname in groups['proxmox']
+  when: inventory_hostname in (groups['proxmox'] | default([]))

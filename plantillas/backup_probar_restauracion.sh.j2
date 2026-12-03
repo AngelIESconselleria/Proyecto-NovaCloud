@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Gestionado por Ansible. Comprueba que la última copia de la base de datos se puede restaurar:
+# la carga en una base temporal, cuenta las tablas y la borra. No toca la base real.
+set -euo pipefail
+DESTINO="{{ copias_destino }}"
+ULTIMA="$(ls -1t "${DESTINO}"/nextcloud-bd-*.dump | head -n1)"
+TMP="restauracion_prueba"
+echo "Probando: ${ULTIMA}"
+sudo -u postgres dropdb --if-exists "${TMP}"
+sudo -u postgres createdb "${TMP}"
+sudo -u postgres pg_restore --no-owner -d "${TMP}" "${ULTIMA}"
+TABLAS="$(sudo -u postgres psql -At -d "${TMP}" -c "select count(*) from information_schema.tables where table_schema='public'")"
+sudo -u postgres dropdb "${TMP}"
+echo "Restauración correcta: ${TABLAS} tablas recuperadas."

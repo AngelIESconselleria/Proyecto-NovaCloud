@@ -3,3 +3,5 @@ copias_destino: /var/backups/novacloud
 copias_retencion_dias: 7
 copias_hora: "02"
 copias_minuto: "30"
+copias_nextcloud: false          # true = copia consistente de Nextcloud (laboratorio, srv01)
+copias_remoto_rclone_lab: ""     # nombre del remoto rclone con cifrado; vacío = solo copia local

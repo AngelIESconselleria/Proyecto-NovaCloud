@@ -28,3 +28,7 @@ firewall_monitor_ip: "{{ red_ip_monitor }}"
 firewall_puertos_extra:
   - { puerto: 80,  origen: "10.108.60.0/24" }
   - { puerto: 443, origen: "10.108.60.0/24" }
+
+# --- Copias de seguridad ---
+copias_nextcloud: true
+copias_remoto_rclone_lab: ""        # p. ej. "cifrado-nube" cuando configures rclone (crypt) a mano

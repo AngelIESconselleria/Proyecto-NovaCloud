@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Gestionado por Ansible (rol copias_seguridad, variante laboratorio).
+# Copia consistente de Nextcloud: pone el modo mantenimiento, vuelca la base de datos,
+# guarda configuración y archivos de usuarios, y vuelve a activar el servicio.
+set -euo pipefail
+
+DESTINO="{{ copias_destino }}"
+FECHA="$(date +%Y%m%d-%H%M)"
+NC_DIR="{{ nextcloud_dir | default('/var/www/nextcloud') }}"
+NC_DATOS="{{ nextcloud_datos | default('/var/nextcloud-datos') }}"
+BD="{{ nextcloud_bd.nombre | default('nextcloud') }}"
+OCC="sudo -u www-data php ${NC_DIR}/occ"
+
+mkdir -p "${DESTINO}"
+chmod 700 "${DESTINO}"
+
+# Pase lo que pase, Nextcloud no puede quedarse en modo mantenimiento.
+trap '${OCC} maintenance:mode --off >/dev/null 2>&1 || true' EXIT
+${OCC} maintenance:mode --on >/dev/null
+
+# 1) Base de datos (formato personalizado: permite restaurar tablas sueltas)
+sudo -u postgres pg_dump -Fc "${BD}" > "${DESTINO}/nextcloud-bd-${FECHA}.dump"
+
+# 2) Configuración de Nextcloud (contiene claves: queda solo para root)
+tar -czf "${DESTINO}/nextcloud-config-${FECHA}.tar.gz" -C "${NC_DIR}" config
+
+# 3) Archivos de los usuarios
+tar -czf "${DESTINO}/nextcloud-datos-${FECHA}.tar.gz" -C "$(dirname "${NC_DATOS}")" "$(basename "${NC_DATOS}")"
+
+${OCC} maintenance:mode --off >/dev/null
+trap - EXIT
+
+chmod 600 "${DESTINO}"/nextcloud-*-"${FECHA}".*
+
+# 4) Subida cifrada a la nube (solo si hay un remoto rclone "crypt" configurado)
+{% if copias_remoto_rclone_lab | default('') | length > 0 %}
+if rclone listremotes | grep -qx "{{ copias_remoto_rclone_lab }}:"; then
+  rclone copy "${DESTINO}" "{{ copias_remoto_rclone_lab }}:{{ copias_remoto_ruta | default('novacloud') }}" \
+    --include "nextcloud-*-${FECHA}.*" --log-level NOTICE
+else
+  echo "AVISO: el remoto rclone {{ copias_remoto_rclone_lab }} no existe; la copia queda solo en local." >&2
+fi
+{% endif %}
+
+# 5) Retención
+find "${DESTINO}" -type f -name 'nextcloud-*' -mtime +{{ copias_retencion_dias }} -delete
+echo "Copia ${FECHA} terminada en ${DESTINO}"
