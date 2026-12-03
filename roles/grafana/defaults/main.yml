@@ -1,0 +1,4 @@
+---
+grafana_url_publica: "https://{{ red_ip_monitor }}/grafana/"
+grafana_prometheus_url: "http://127.0.0.1:9090"
+grafana_usuario_admin: admin

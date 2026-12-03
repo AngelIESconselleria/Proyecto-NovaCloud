@@ -1,0 +1,104 @@
+---
+- name: Paquetes necesarios para el repositorio de Grafana
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg]
+    state: present
+
+- name: Directorio de claves de apt
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Clave del repositorio oficial de Grafana
+  ansible.builtin.get_url:
+    url: https://apt.grafana.com/gpg.key
+    dest: /etc/apt/keyrings/grafana.asc
+    mode: "0644"
+
+- name: Repositorio oficial de Grafana (versión estable OSS)
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main"
+    filename: grafana
+    state: present
+    update_cache: true
+
+- name: Instalar Grafana
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+
+- name: Configuración (solo escucha en local; se publica por Nginx en /grafana/)
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Reiniciar grafana
+
+- name: Origen de datos Prometheus
+  ansible.builtin.template:
+    src: datasource_prometheus.yml.j2
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Reiniciar grafana
+
+- name: Proveedor de paneles
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/dashboards/novacloud.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+    content: |
+      apiVersion: 1
+      providers:
+        - name: NovaCloud
+          type: file
+          options:
+            path: /var/lib/grafana/dashboards
+  notify: Reiniciar grafana
+
+- name: Directorio de paneles
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Panel de estado del servidor
+  ansible.builtin.copy:
+    src: novacloud-servidor.json
+    dest: /var/lib/grafana/dashboards/novacloud-servidor.json
+    owner: grafana
+    group: grafana
+    mode: "0644"
+  notify: Reiniciar grafana
+
+- name: Activar Grafana al arrancar
+  ansible.builtin.service:
+    name: grafana-server
+    enabled: true
+    state: started
+
+- name: Reiniciar ahora si hubo cambios (hace falta antes de poner la contraseña)
+  ansible.builtin.meta: flush_handlers
+
+- name: Esperar a que Grafana responda en local
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+    status_code: 200
+  register: grafana_salud
+  until: grafana_salud.status == 200
+  retries: 15
+  delay: 2
+
+- name: Poner la contraseña del administrador (no se guarda en el repositorio)
+  ansible.builtin.command:
+    cmd: grafana-cli --homepath /usr/share/grafana admin reset-admin-password --password-from-stdin
+    stdin: "{{ vault_grafana_admin_password }}"
+  no_log: true
+  changed_when: false

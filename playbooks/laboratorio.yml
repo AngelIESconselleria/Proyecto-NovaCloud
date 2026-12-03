@@ -90,6 +90,24 @@
     - monitorizacion
   tags: [monitorizacion]
 
+- name: Grafana (paneles de monitorización, publicado por Nginx en /grafana/)
+  hosts: monitor
+  become: true
+  vars_files:
+    - ../variables/red.yml
+    - ../variables/laboratorio.yml
+  pre_tasks:
+    - name: Parar si falta la contraseña del administrador de Grafana
+      ansible.builtin.assert:
+        that:
+          - vault_grafana_admin_password is defined
+          - vault_grafana_admin_password | length >= 12
+        fail_msg: Falta vault_grafana_admin_password (mínimo 12 caracteres). Pásala con -e.
+      no_log: true
+  roles:
+    - grafana
+  tags: [grafana]
+
 - name: Copias de seguridad (base de datos, configuración y archivos de Nextcloud)
   hosts: srv01
   become: true
