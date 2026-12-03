@@ -90,6 +90,18 @@
     - monitorizacion
   tags: [monitorizacion]
 
+- name: Firewall local de srv01 (nftables, bloquea por defecto)
+  hosts: srv01
+  become: true
+  vars_files:
+    - ../variables/general.yml
+    - ../variables/red.yml
+    - ../variables/firewall.yml
+    - ../variables/laboratorio.yml      # va después para que sus valores del laboratorio ganen
+  roles:
+    - firewall
+  tags: [firewall]
+
 # --- Solo con: --tags seguridad  (necesita lab_ssh_clave_publica) ---
 - name: Endurecer SSH (solo claves) sin perder el acceso
   hosts: srv01
