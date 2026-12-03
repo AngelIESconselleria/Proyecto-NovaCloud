@@ -98,7 +98,15 @@
 
 - name: Poner la contraseña del administrador (no se guarda en el repositorio)
   ansible.builtin.command:
-    cmd: grafana-cli --homepath /usr/share/grafana admin reset-admin-password --password-from-stdin
+    cmd: >-
+      grafana-cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini
+      admin reset-admin-password --password-from-stdin
     stdin: "{{ vault_grafana_admin_password }}"
+  become_user: grafana
+  environment:   # las mismas rutas que usa el servicio; si no, cambia otra base de datos distinta
+    GF_PATHS_DATA: /var/lib/grafana
+    GF_PATHS_LOGS: /var/log/grafana
+    GF_PATHS_PLUGINS: /var/lib/grafana/plugins
+    GF_PATHS_PROVISIONING: /etc/grafana/provisioning
   no_log: true
   changed_when: false
