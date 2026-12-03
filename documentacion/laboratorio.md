@@ -34,3 +34,12 @@ Navegador → Nginx (443, certificado autofirmado de laboratorio) → Apache + P
 
 ## Pendiente en esta rama
 Grafana, copias (pg_dump, tar y rclone), reglas finales del firewall y certificado real.
+
+## Contraseñas cambiadas tras la instalación (3-dic-2026)
+
+- La contraseña del usuario de base de datos `nextcloud_app` se cambió por una aleatoria que solo existe
+  en `/var/www/nextcloud/config/config.php` y en PostgreSQL. No está en el repositorio.
+- Por eso, **no** vuelvas a ejecutar las etiquetas `bd` ni `nextcloud` con la contraseña antigua: dejarían
+  PostgreSQL y Nextcloud con contraseñas distintas. Para el resto de cambios usa etiquetas concretas:
+  `--tags firewall`, `--tags copias` o `--tags seguridad`.
+- Si hubiera que rehacer la base de datos, se cambia la contraseña en PostgreSQL y en `config.php` a la vez.
