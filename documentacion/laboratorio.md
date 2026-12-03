@@ -33,7 +33,7 @@ Navegador → Nginx (443, certificado autofirmado de laboratorio) → Apache + P
 `127.0.0.1:8443` → PostgreSQL en local. Apache y PostgreSQL no escuchan hacia la red.
 
 ## Pendiente en esta rama
-Grafana, copias (pg_dump, tar y rclone), reglas finales del firewall y certificado real.
+Subida cifrada de las copias a la nube (rclone, hace falta la cuenta), VPN en fw01 (WireGuard), prueba T07 (WAN en puente, en casa) y certificado real.
 
 ## Contraseñas cambiadas tras la instalación (3-dic-2026)
 
@@ -43,3 +43,10 @@ Grafana, copias (pg_dump, tar y rclone), reglas finales del firewall y certifica
   PostgreSQL y Nextcloud con contraseñas distintas. Para el resto de cambios usa etiquetas concretas:
   `--tags firewall`, `--tags copias` o `--tags seguridad`.
 - Si hubiera que rehacer la base de datos, se cambia la contraseña en PostgreSQL y en `config.php` a la vez.
+
+## Grafana (3-dic-2026)
+- Se instala con `--tags grafana` desde el repositorio oficial. Escucha solo en `127.0.0.1:3000` y se publica
+  por Nginx en `https://10.108.30.10/grafana/`. La contraseña del administrador se pasa con
+  `-e vault_grafana_admin_password=...` y no se guarda en el repositorio.
+- Origen de datos Prometheus y el panel «NovaCloud · Estado del servidor» (CPU, memoria, disco, red y carga) se
+  cargan solos (provisioning), así que se recrean igual en cualquier instalación.
