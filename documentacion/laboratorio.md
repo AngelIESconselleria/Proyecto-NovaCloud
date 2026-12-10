@@ -1,52 +1,88 @@
-# Prototipo de laboratorio (srv01)
+# Prototipo de laboratorio (fw01 + srv01)
 
 Variante del proyecto para un portátil con VirtualBox. No sustituye a la arquitectura de
-`arquitectura.md`: es la versión reducida con la que se prueba el diseño.
+`arquitectura.md`: es la versión reducida con la que se prueba el diseño. Todo lo que aparece aquí se ha
+desplegado y probado; lo que falta está en el último apartado.
+
+## Máquinas y redes
 
 | Máquina | Recursos | Función |
 |---|---|---|
-| fw01 | 1 vCPU, 1 GB, 16 GB | OPNsense (se administra a mano) |
-| srv01 | 2 vCPU, 2 GB, 80 GB | Debian 13: Ansible, bastion, Nginx, Nextcloud, PostgreSQL, Prometheus, Grafana |
+| fw01 | 1 vCPU, 1 GB, 16 GB | OPNsense (se administra a mano desde el panel web) |
+| srv01 | 2 vCPU, 2 GB, 80 GB | Debian 13: Ansible, Nginx, Nextcloud, PostgreSQL, Prometheus, Grafana |
 
-Redes: `10.108.30.0/24` (servicios, enp0s3), `10.108.10.0/24` (gestión, enp0s8),
-`10.108.60.0/24` (usuarios, host-only con el Windows anfitrión).
-
-## Uso (desde srv01)
-```
-git clone -b laboratorio https://github.com/AngelIESconselleria/proyecto-novacloud.git
-cd proyecto-novacloud
-ansible-playbook -i inventario/laboratorio.yml playbooks/laboratorio.yml -K --check --diff \
-  -e vault_db_nextcloud_password='UNA-CLAVE-LARGA'
-```
-Sin `--check` se aplica. No se guardan contraseñas en el repositorio.
-
-## Contraseñas (no se guardan en el repositorio)
-Se pasan en la línea de comandos sin escribirlas en el historial:
-```
-read -rs DBPASS; read -rs NCPASS
-ansible-playbook -i inventario/laboratorio.yml playbooks/laboratorio.yml -K \
-  -e "vault_db_nextcloud_password=$DBPASS" -e "vault_nextcloud_admin_password=$NCPASS"
-```
+| Red | Rango | fw01 | srv01 |
+|---|---|---|---|
+| Servicios | 10.108.30.0/24 | 10.108.30.1 | 10.108.30.10 (enp0s3) |
+| Gestión | 10.108.10.0/24 | 10.108.10.1 | 10.108.10.10 (enp0s8) |
+| Usuarios (solo anfitrión) | 10.108.60.0/24 | 10.108.60.1 | el Windows es 10.108.60.2 |
+| WAN (NAT de VirtualBox) | 10.0.2.0/24 | 10.0.2.15 | — |
 
 ## Cómo queda la publicación
 Navegador → Nginx (443, certificado autofirmado de laboratorio) → Apache + PHP 8.4 en
-`127.0.0.1:8443` → PostgreSQL en local. Apache y PostgreSQL no escuchan hacia la red.
+`127.0.0.1:8443` → PostgreSQL en local. Grafana (`127.0.0.1:3000`) se publica por el mismo Nginx en `/grafana/`.
+Apache, PostgreSQL y Grafana no escuchan hacia la red.
 
-## Pendiente en esta rama
-Subida cifrada de las copias a la nube (rclone, hace falta la cuenta), VPN en fw01 (WireGuard), prueba T07 (WAN en puente, en casa) y certificado real.
+## Seguridad aplicada
+- **Firewall de red (fw01):** bloquea por defecto. Desde la red de usuarios solo se permite al Windows administrar
+  el firewall y llegar a srv01 por SSH (22) y HTTPS (443). En la red de servicios solo sale HTTPS, HTTP, DNS (a fw01) y NTP.
+- **DNS:** Unbound en fw01 reenvía a los DNS del sistema (9.9.9.9 y 1.1.1.1); resolver desde cero no funcionaba en la red virtual.
+- **Firewall local de srv01 (nftables):** SSH solo desde el Windows y la red de gestión; web solo desde la red de usuarios;
+  PostgreSQL, Prometheus y node-exporter no son accesibles desde fuera.
+- **SSH:** solo con clave, sin root y solo para el grupo `ssh-admins`. La clave se instaló y se probó antes de endurecerlo.
+- **Contraseñas:** las de `sysadmin`, `root` de OPNsense y la base de datos se cambiaron tras la instalación. Ninguna está en el repositorio.
 
-## Contraseñas cambiadas tras la instalación (3-dic-2026)
+## Cómo se aplica (desde srv01)
+```
+git clone -b laboratorio https://github.com/AngelIESconselleria/proyecto-novacloud.git
+cd proyecto-novacloud
+```
+Cada parte tiene su etiqueta. Las contraseñas se piden sin escribirlas en el historial y se pasan con `-e`:
 
-- La contraseña del usuario de base de datos `nextcloud_app` se cambió por una aleatoria que solo existe
-  en `/var/www/nextcloud/config/config.php` y en PostgreSQL. No está en el repositorio.
-- Por eso, **no** vuelvas a ejecutar las etiquetas `bd` ni `nextcloud` con la contraseña antigua: dejarían
-  PostgreSQL y Nextcloud con contraseñas distintas. Para el resto de cambios usa etiquetas concretas:
-  `--tags firewall`, `--tags copias` o `--tags seguridad`.
-- Si hubiera que rehacer la base de datos, se cambia la contraseña en PostgreSQL y en `config.php` a la vez.
+| Etiqueta | Qué hace | Contraseña necesaria |
+|---|---|---|
+| `base`, `bd`, `nextcloud`, `web`, `monitorizacion` | Instalación inicial (solo la primera vez) | `vault_db_nextcloud_password`, `vault_nextcloud_admin_password` |
+| `grafana` | Grafana, origen de datos y panel | `vault_grafana_admin_password` |
+| `copias` | Copia diaria de Nextcloud y prueba de restauración | ninguna |
+| `firewall` | Firewall local nftables | ninguna |
+| `seguridad` | SSH solo con clave (hay que haber instalado antes la clave) | `lab_ssh_clave_publica` en JSON |
 
-## Grafana (3-dic-2026)
-- Se instala con `--tags grafana` desde el repositorio oficial. Escucha solo en `127.0.0.1:3000` y se publica
-  por Nginx en `https://10.108.30.10/grafana/`. La contraseña del administrador se pasa con
-  `-e vault_grafana_admin_password=...` y no se guarda en el repositorio.
-- Origen de datos Prometheus y el panel «NovaCloud · Estado del servidor» (CPU, memoria, disco, red y carga) se
-  cargan solos (provisioning), así que se recrean igual en cualquier instalación.
+```
+read -rs -p "Contraseña de Grafana: " GFPASS; echo
+ansible-playbook -i inventario/laboratorio.yml playbooks/laboratorio.yml -K --tags grafana \
+  -e "vault_grafana_admin_password=$GFPASS"; unset GFPASS
+```
+
+**Importante tras la instalación:** la contraseña de la base de datos `nextcloud_app` se cambió por una aleatoria que
+solo existe en `config.php` y en PostgreSQL. No vuelvas a ejecutar las etiquetas `bd` ni `nextcloud` con la
+contraseña antigua: dejarían PostgreSQL y Nextcloud con contraseñas distintas.
+
+## Copias de seguridad
+- Cada día a las 03:00 (`/usr/local/sbin/backup-nextcloud.sh`): base de datos, configuración y archivos de Nextcloud,
+  con Nextcloud en modo mantenimiento. Se guardan 7 días en `/var/backups/novacloud` (permisos 600, solo root).
+- Probar la restauración: `sudo /usr/local/sbin/backup-probar-restauracion.sh` (la carga en una base temporal y la borra).
+- La subida cifrada con rclone está preparada y desactivada (`copias_remoto_rclone_lab` vacío) hasta tener la cuenta en la nube.
+
+## Pruebas
+`scripts/pruebas_laboratorio.sh` ejecuta en srv01 T01, T03, T06 y T10. T04 y T08 se hacen desde Windows
+(`Test-NetConnection` y `ssh`). Los resultados medidos están en la Tarea 10 (sección 8).
+
+| Prueba | Estado |
+|---|---|
+| T01 direccionamiento, T03 DNS, T04 aislamiento, T06 proxy | Hechas |
+| T02 ruta por el firewall | Hecha (adaptada: ICMP bloqueado, se comprobó la ruta de ida y vuelta) |
+| T08 SSH | Hecha (con clave entra, sin clave «Permission denied (publickey)»); falta probarla desde la VPN |
+| T10 copia y restauración | Hecha (copia 4 s, restauración de la base de datos 2 s, 139 tablas) |
+| T05 DMZ | No aplica (no hay DMZ separada) |
+| T07 puertos expuestos | Pendiente: necesita la WAN en puente (solo en casa) |
+| T09 VPN | Pendiente: la VPN aún no está desplegada |
+
+## Grafana
+Escucha solo en local y se publica en `https://10.108.30.10/grafana/`. El origen de datos Prometheus y el panel
+«NovaCloud · Estado del servidor» (CPU, memoria, disco, red y carga) se cargan solos (provisioning).
+
+## Pendiente
+- VPN en fw01 (WireGuard) y pruebas T09 y la parte de VPN de T08.
+- T07 con la WAN de fw01 en modo puente.
+- Subida cifrada de las copias a la nube (rclone), a falta de la cuenta.
+- Certificado real (ahora es autofirmado) y copia fuera del disco de srv01.

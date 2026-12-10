@@ -8,3 +8,6 @@ ansible-playbook playbooks/site.yml          # segunda: debe terminar con change
 ```
 
 Las pruebas de red (ping, traceroute, nmap) y la de copia y restauración (T10) están en el plan de la Tarea 10 (v2).
+
+En el prototipo de laboratorio, `scripts/pruebas_laboratorio.sh` (se ejecuta en srv01) hace T01, T03, T06 y T10;
+T04 y T08 se hacen desde Windows. El estado de cada prueba está en `documentacion/laboratorio.md`.

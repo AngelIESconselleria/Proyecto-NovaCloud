@@ -40,20 +40,23 @@ Sustituir un servidor antiguo y sin soporte por una infraestructura que sea:
 ```
 ├── playbooks/
 │   ├── site.yml              # Playbook principal: aplica todos los roles
+│   ├── laboratorio.yml       # Prototipo en srv01 (VirtualBox), rama «laboratorio»
 │   └── green_it.yml          # Plan Green IT (Tarea 13)
 ├── roles/
-│   ├── green_it/             # Apagado programado de puestos y entornos de prueba, con métricas
 │   ├── green_it/             # Apagado programado de puestos y del entorno de pruebas, con métricas
 │   ├── seguridad/            # SSH con claves, sin root, actualizaciones automáticas
 │   ├── monitorizacion/       # node_exporter en todos los servidores y Prometheus en mon01
-│   ├── servicios_web/        # Nginx como proxy inverso con HTTPS
+│   ├── servicios_web/        # Nginx como proxy inverso con HTTPS (Nextcloud y Grafana)
+│   ├── nextcloud/            # Apache + PHP y Nextcloud, solo en local (prototipo de laboratorio)
+│   ├── grafana/              # Grafana en local, con origen de datos y panel preconfigurados
 │   ├── firewall/             # Reglas nftables locales (bloqueo por defecto)
 │   ├── base_datos/           # PostgreSQL: una base de datos y un usuario por aplicación
-│   └── copias_seguridad/     # Copia de /etc y PostgreSQL, vzdump local y rclone en pve1
+│   └── copias_seguridad/     # Copia de /etc y PostgreSQL, vzdump y rclone en pve1; copia de Nextcloud en el laboratorio
 ├── variables/                # Variables de red, firewall, base de datos y plantilla de secretos
 ├── plantillas/               # Plantillas Jinja2 de los ficheros de configuración
 ├── inventario/               # Inventario de Ansible por grupos (hosts.yml)
-├── documentacion/            # Arquitectura, stack, pruebas y convenciones de Git
+├── scripts/                  # Pruebas del laboratorio (T01, T03, T06 y T10)
+├── documentacion/            # Arquitectura, stack, pruebas, laboratorio y convenciones de Git
 ├── ansible.cfg               # Configuración de Ansible
 ├── Dockerfile                # Entorno de ejecución reproducible
 ├── requirements.txt          # Paquetes de Python (ansible-core 2.20, ansible-lint, yamllint)
@@ -79,6 +82,12 @@ Una segunda ejecución seguida debe terminar con `changed=0` (idempotencia).
 Las contraseñas no están en el repositorio. Se copian de `variables/secretos.ejemplo.yml` a
 `variables/secretos.yml` y se cifran con Ansible Vault; la contraseña del Vault vive fuera del
 repositorio. El firewall local viene desactivado (`firewall_aplicar: false`) hasta probarlo en el laboratorio.
+
+## Prototipo de laboratorio
+
+La rama `laboratorio` contiene la variante que se ha desplegado y probado en un portátil con VirtualBox
+(fw01 con OPNsense y srv01 con Debian 13). Cómo se aplica, qué se ha probado y qué falta está en
+`documentacion/laboratorio.md`.
 
 ## Estado
 
