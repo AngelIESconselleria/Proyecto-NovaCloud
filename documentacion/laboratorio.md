@@ -93,6 +93,12 @@ Resultados medidos (sin la ruta de la red de usuarios, solo por el túnel):
 | `ssh sysadmin@10.108.30.10 hostname` | `srv01` |
 | `ssh -o PubkeyAuthentication=no ...` | `Permission denied (publickey)` |
 
+## Mantenimiento de fw01
+El 10/12/2026 se actualizó OPNsense de 26.7 a **26.7.11** (FreeBSD 15.1-p8, OpenSSL 3.5.10) desde System → Firmware,
+tras descargar la copia de la configuración (System → Configuration → Backups; no se sube al repositorio porque
+contiene claves). Tras el reinicio se comprobó: Nextcloud accesible desde Windows, reglas conservadas y la
+instancia WireGuard `wg-lab` activa. El peer del cliente se dejó desactivado al terminar las pruebas.
+
 ## Grafana
 Escucha solo en local y se publica en `https://10.108.30.10/grafana/`. El origen de datos Prometheus y el panel
 «NovaCloud · Estado del servidor» (CPU, memoria, disco, red y carga) se cargan solos (provisioning).
