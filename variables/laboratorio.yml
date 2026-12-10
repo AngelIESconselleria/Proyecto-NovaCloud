@@ -24,10 +24,12 @@ firewall_aplicar: true
 firewall_ssh_origenes:
   - 10.108.60.2          # tu Windows (red de usuarios del laboratorio)
   - 10.108.10.0/24       # red de gestión
+  - 10.108.70.2          # cliente VPN (WireGuard), solo se usa cuando se monte la VPN
 firewall_monitor_ip: "{{ red_ip_monitor }}"
 firewall_puertos_extra:
   - { puerto: 80,  origen: "10.108.60.0/24" }
   - { puerto: 443, origen: "10.108.60.0/24" }
+  - { puerto: 443, origen: "10.108.70.0/24" }   # usuarios que entran por la VPN
 
 # --- Copias de seguridad ---
 copias_nextcloud: true
