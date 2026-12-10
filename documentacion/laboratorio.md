@@ -71,18 +71,33 @@ contraseña antigua: dejarían PostgreSQL y Nextcloud con contraseñas distintas
 |---|---|
 | T01 direccionamiento, T03 DNS, T04 aislamiento, T06 proxy | Hechas |
 | T02 ruta por el firewall | Hecha (adaptada: ICMP bloqueado, se comprobó la ruta de ida y vuelta) |
-| T08 SSH | Hecha (con clave entra, sin clave «Permission denied (publickey)»); falta probarla desde la VPN |
+| T08 SSH | Hecha, también por la VPN (con clave entra; sin clave «Permission denied (publickey)») |
 | T10 copia y restauración | Hecha (copia 4 s, restauración de la base de datos 2 s, 139 tablas) |
 | T05 DMZ | No aplica (no hay DMZ separada) |
 | T07 puertos expuestos | Pendiente: necesita la WAN en puente (solo en casa) |
-| T09 VPN | Pendiente: la VPN aún no está desplegada |
+| T09 VPN | Hecha: handshake, HTTPS 302 (R05), ping 100 % perdido (R08), SSH por clave; ver «VPN WireGuard» |
+
+## VPN WireGuard
+Servidor en fw01 (instancia `wg-lab`, UDP 51820, túnel 10.108.70.0/24) y un cliente (`windows-angel`, 10.108.70.2).
+En el laboratorio el Windows se conecta a `127.0.0.1:51820` y VirtualBox reenvía ese puerto a la WAN de fw01.
+Reglas: WAN UDP 51820; grupo WireGuard solo TCP 443 y 22 hacia 10.108.30.10 (lo demás, bloqueado).
+Guía paso a paso y notas: `documentacion/vpn_wireguard_laboratorio.md`.
+
+Resultados medidos (sin la ruta de la red de usuarios, solo por el túnel):
+
+| Prueba | Resultado |
+|---|---|
+| Túnel | «Último saludo» a los pocos segundos |
+| `curl.exe -kI https://10.108.30.10` | `HTTP/1.1 302 Found` de nginx |
+| `ping 10.108.30.10` | 4 enviados, 0 recibidos |
+| `ssh sysadmin@10.108.30.10 hostname` | `srv01` |
+| `ssh -o PubkeyAuthentication=no ...` | `Permission denied (publickey)` |
 
 ## Grafana
 Escucha solo en local y se publica en `https://10.108.30.10/grafana/`. El origen de datos Prometheus y el panel
 «NovaCloud · Estado del servidor» (CPU, memoria, disco, red y carga) se cargan solos (provisioning).
 
 ## Pendiente
-- VPN en fw01 (WireGuard) y pruebas T09 y la parte de VPN de T08.
 - T07 con la WAN de fw01 en modo puente.
 - Subida cifrada de las copias a la nube (rclone), a falta de la cuenta.
 - Certificado real (ahora es autofirmado) y copia fuera del disco de srv01.

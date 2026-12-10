@@ -2,8 +2,11 @@
 
 Objetivo: cerrar **T09** (usuario remoto por VPN) y la parte de VPN de **T08** (SSH con clave por VPN).
 Tiempo estimado: 60-90 minutos. Se hace en casa o en cualquier sitio, con fw01 y srv01 arrancadas.
-Esta guía no se ha ejecutado todavía: los nombres exactos de los menús de OPNsense 26.7 pueden variar un poco;
-si algo no coincide, se anota la diferencia y se corrige aquí.
+Guía ejecutada y verificada el 10/12/2026 en OPNsense 26.7. Notas de la ejecución real:
+- Los menús coinciden con la guía. La instancia se llama `wg0` internamente y hay que marcar «Enable WireGuard» y pulsar Apply.
+- Para tocar rutas hace falta una **PowerShell de administrador** (`route delete` / `route -p add`).
+- Si la prueba falla con handshake correcto, la causa fue el firewall local de srv01: había que aplicar `--tags firewall` (paso 7) antes de probar.
+- En comandos, el guion es `-`, no `_` (`curl.exe -kI`).
 
 ## Cómo encaja en el laboratorio
 ```
