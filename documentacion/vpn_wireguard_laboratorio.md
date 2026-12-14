@@ -108,3 +108,13 @@ En fw01, **Firewall → Log Files → Live View**, filtro `10.108.70.2`, muestra
 Anotar los resultados medidos en la Tarea 10 (T08 completa y T09), cambiar «Pendiente» y actualizar la tabla de
 `documentacion/laboratorio.md`. Guardar la configuración de OPNsense: **System → Configuration → Backups → Download**
 (el archivo contiene claves: no se sube al repositorio).
+
+## 11. Rotación de la clave del servidor (14/12/2026)
+La clave privada del servidor `wg-lab` apareció en una copia de seguridad compartida, así que se generó un par nuevo
+(VPN → WireGuard → Instances → `wg-lab`; también por la API `server/key_pair` y `set_server`). Clave pública actual:
+`L4jB6KP9nPuOlqDkfWuL9QbIIUtCDzkTYgQTIXsPwyQ=`. El peer `windows-angel` sigue desactivado y conserva su enlace con la
+instancia.
+
+Para volver a usar la VPN: en el cliente de Windows, editar el túnel `novacloud` y poner esa clave en
+`PublicKey` del par, y en fw01 activar el peer `windows-angel` y aplicar. Con la clave antigua no hay handshake.
+La clave privada no se anota en ningún documento.

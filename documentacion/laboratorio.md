@@ -97,7 +97,7 @@ Resultados medidos (sin la ruta de la red de usuarios, solo por el túnel):
 El 10/12/2026 se actualizó OPNsense de 26.7 a **26.7.11** (FreeBSD 15.1-p8, OpenSSL 3.5.10) desde System → Firmware,
 tras descargar la copia de la configuración (System → Configuration → Backups; no se sube al repositorio porque
 contiene claves). Tras el reinicio se comprobó: Nextcloud accesible desde Windows, reglas conservadas y la
-instancia WireGuard `wg-lab` activa. El peer del cliente se dejó desactivado al terminar las pruebas.
+instancia WireGuard `wg-lab` activa. El peer del cliente se dejó desactivado al terminar las pruebas. La clave del servidor se rotó el 14/12/2026 (ver `vpn_wireguard_laboratorio.md`, sección 11).
 
 ## Grafana
 Escucha solo en local y se publica en `https://10.108.30.10/grafana/`. El origen de datos Prometheus y el panel
