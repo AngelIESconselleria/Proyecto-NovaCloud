@@ -33,4 +33,4 @@ firewall_puertos_extra:
 
 # --- Copias de seguridad ---
 copias_nextcloud: true
-copias_remoto_rclone_lab: ""        # p. ej. "cifrado-nube" cuando configures rclone (crypt) a mano
+copias_remoto_rclone_lab: "cifrado-nube"   # remoto rclone crypt sobre OneDrive; su rclone.conf está solo en srv01 (root, 600), nunca en el repo

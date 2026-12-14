@@ -61,7 +61,7 @@ contraseña antigua: dejarían PostgreSQL y Nextcloud con contraseñas distintas
 - Cada día a las 03:00 (`/usr/local/sbin/backup-nextcloud.sh`): base de datos, configuración y archivos de Nextcloud,
   con Nextcloud en modo mantenimiento. Se guardan 7 días en `/var/backups/novacloud` (permisos 600, solo root).
 - Probar la restauración: `sudo /usr/local/sbin/backup-probar-restauracion.sh` (la carga en una base temporal y la borra).
-- La subida cifrada con rclone está preparada y desactivada (`copias_remoto_rclone_lab` vacío) hasta tener la cuenta en la nube.
+- Subida cifrada con rclone (14/12/2026): tras la copia local, `rclone copy` sube los ficheros a `cifrado-nube:novacloud`, un remoto `crypt` (nombres y contenido cifrados) sobre un OneDrive personal usado solo como prueba. La configuración (`/root/.config/rclone/rclone.conf`, root, 600) está solo en srv01 y nunca en el repositorio. Sin las dos contraseñas del cifrado las copias no se pueden recuperar. En el cliente real habría que usar una cuenta de la empresa, no una personal ni de alumno.
 
 ## Pruebas
 `scripts/pruebas_laboratorio.sh` ejecuta en srv01 T01, T03, T06 y T10. T04 y T08 se hacen desde Windows
@@ -105,5 +105,4 @@ Escucha solo en local y se publica en `https://10.108.30.10/grafana/`. El origen
 
 ## Pendiente
 - T07 con la WAN de fw01 en modo puente.
-- Subida cifrada de las copias a la nube (rclone), a falta de la cuenta.
-- Certificado real (ahora es autofirmado) y copia fuera del disco de srv01.
+- Certificado real (ahora es autofirmado).
